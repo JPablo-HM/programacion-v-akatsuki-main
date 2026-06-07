@@ -1,0 +1,65 @@
+// ============================================================
+// usuarios.prisma — Schema de db_usuarios (lectura para SRV1)
+// auth-service necesita leer usuarios para validar credenciales en login.
+// Este cliente es de SOLO LECTURA — auth-service nunca escribe aquí.
+// La escritura de usuarios es responsabilidad de SRV10.
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/usuarios-client"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("USUARIOS_DATABASE_URL")
+}
+
+model TipoUsuario {
+  id       Int       @id @default(autoincrement())
+  nombre   String    @unique @db.VarChar(50)
+  usuarios Usuario[]
+
+  @@map("tipos_usuario")
+}
+
+model Usuario {
+  id            String               @id @db.VarChar(191)
+  email         String               @unique @db.VarChar(255)
+  username      String               @unique @db.VarChar(100)
+  password      String               @db.VarChar(255)
+  nombre        String               @db.VarChar(100)
+  apellido      String               @db.VarChar(100)
+  activo        Boolean              @default(true)
+  tipoUsuarioId Int                  @map("tipo_usuario_id")
+  tipoUsuario   TipoUsuario          @relation(fields: [tipoUsuarioId], references: [id])
+  instituciones UsuarioInstitucion[]
+  createdAt     DateTime             @default(now()) @map("created_at")
+  updatedAt     DateTime             @updatedAt @map("updated_at")
+
+  @@map("usuarios")
+}
+
+model Institucion {
+  id        String               @id @db.VarChar(191)
+  nombre    String               @db.VarChar(200)
+  codigo    String               @unique @db.VarChar(50)
+  activo    Boolean              @default(true)
+  usuarios  UsuarioInstitucion[]
+  createdAt DateTime             @default(now()) @map("created_at")
+  updatedAt DateTime             @updatedAt @map("updated_at")
+
+  @@map("instituciones")
+}
+
+model UsuarioInstitucion {
+  id            String      @id @db.VarChar(191)
+  usuarioId     String      @map("usuario_id") @db.VarChar(191)
+  institucionId String      @map("institucion_id") @db.VarChar(191)
+  usuario       Usuario     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  institucion   Institucion @relation(fields: [institucionId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now()) @map("created_at")
+
+  @@unique([usuarioId, institucionId])
+  @@map("usuarios_instituciones")
+}

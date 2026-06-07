@@ -1,0 +1,28 @@
+// ============================================================
+// auth.prisma — Schema de db_auth (SRV1)
+// Solo contiene refresh_tokens — propiedad exclusiva del auth-service
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/auth-client"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("AUTH_DATABASE_URL")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid()) @db.Char(36)
+  token     String   @unique @db.VarChar(500)
+  usuarioId String   @map("usuario_id") @db.Char(36)
+  expiresAt DateTime @map("expires_at") @db.DateTime(3)
+  revocado  Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@index([token])
+  @@index([usuarioId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}

@@ -1,0 +1,25 @@
+// ============================================================
+// schema.prisma — db_pantallas (SRV7)
+// Solo contiene la tabla pantallas
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("PANTALLAS_DATABASE_URL")
+}
+
+model Pantalla {
+  id          String   @id @default(uuid())
+  nombre      String   @db.VarChar(100)
+  descripcion String?  @db.VarChar(500)
+  ruta        String   @unique @db.VarChar(200)
+  activo      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("pantallas")
+}
