@@ -1,0 +1,54 @@
+// ============================================================
+// Schema Prisma — db_auth
+// Microservicio de Login (SRV1)
+// Proyecto: Carnet Digital CUC
+//
+// Base de datos: db_auth
+// Variable de entorno: AUTH_DATABASE_URL
+//
+// Cliente generado en: generated/auth-client/
+// Comando para generar:
+//   npx prisma generate --schema=prisma/auth/schema.prisma
+//
+// Comando para migrar:
+//   npx prisma migrate dev --schema=prisma/auth/schema.prisma --name init_auth
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../generated/auth-client"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("AUTH_DATABASE_URL")
+}
+
+// ============================================================
+// RefreshToken
+//
+// Almacena los tokens de refresco emitidos en el login.
+// Se usan en el endpoint POST /refresh para generar
+// un nuevo access token sin re-autenticación.
+//
+// El access token (JWT) NO se guarda aquí — es stateless
+// y su validez se verifica por firma criptográfica.
+//
+// usuarioId NO tiene @relation porque el modelo Usuario
+// vive en db_usuarios (base de datos separada).
+// La validación de existencia del usuario se hace a nivel
+// de aplicación en AuthService.
+// ============================================================
+model RefreshToken {
+  id        String   @id @default(uuid()) @db.Char(36)
+  token     String   @unique @db.VarChar(500)
+  usuarioId String   @map("usuario_id") @db.Char(36)
+  expiresAt DateTime @map("expires_at") @db.DateTime(3)
+  revocado  Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@index([token])
+  @@index([usuarioId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}

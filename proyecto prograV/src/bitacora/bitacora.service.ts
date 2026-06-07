@@ -30,8 +30,9 @@ export class BitacoraService {
    * Método base que delega directamente al repositorio.
    * Útil cuando ya se tiene la IP disponible en el DTO.
    */
-  async registrar(dto: CreateBitacoraDto) {
-    return this.bitacoraRepository.create(dto);
+  async registrar(usuarioId: string, dto: CreateBitacoraDto) {
+    // usuarioId proviene del JWT, no del body — previene suplantación en bitácora
+    return this.bitacoraRepository.create({ ...dto, usuarioId });
   }
 
   /**
@@ -79,8 +80,8 @@ export class BitacoraService {
    * Útil para auditorías de seguridad o para mostrar el historial de actividad
    * de un usuario específico en paneles de administración.
    */
-  async findByUsuario(usuarioId: string) {
-    return this.bitacoraRepository.findByUsuario(usuarioId);
+  async findByUsuario(usuarioId: string, page = 1, limit = 20) {
+    return this.bitacoraRepository.findByUsuario(usuarioId, page, limit);
   }
 
   /**

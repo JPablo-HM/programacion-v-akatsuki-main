@@ -53,33 +53,61 @@ export class BitacoraRepository {
    * @param limit — registros por página, por defecto 20
    */
   async findAll(page = 1, limit = 20) {
-    const skip = (page - 1) * limit; // cuántos registros saltar (offset)
+    const skip = (page - 1) * limit;
 
-    // Ejecuta ambas consultas en paralelo para mejor rendimiento
     const [data, total] = await Promise.all([
       this.prisma.bitacora.findMany({
         skip,
         take: limit,
-        orderBy: { fecha: 'desc' }, // más reciente primero
+        orderBy: { fecha: 'desc' },
         include: { usuario: { select: { id: true, email: true, username: true } } },
       }),
-      this.prisma.bitacora.count(), // total de registros para calcular total de páginas
+      this.prisma.bitacora.count(),
     ]);
 
-    return { data, total, page, limit };
+    const totalPages = Math.ceil(total / limit);
+
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages,
+        hasNextPage: page < totalPages,
+      },
+    };
   }
 
   /**
-   * findByUsuario — Historial de auditoría de un usuario específico
-   * Retorna todos los registros del usuario ordenados del más reciente al más antiguo.
-   * No pagina porque el historial individual raramente supera cientos de registros.
+   * findByUsuario — Historial paginado de auditoría de un usuario específico
    */
-  async findByUsuario(usuarioId: string) {
-    return this.prisma.bitacora.findMany({
-      where: { usuarioId },
-      orderBy: { fecha: 'desc' },
-      include: { usuario: { select: { id: true, email: true, username: true } } },
-    });
+  async findByUsuario(usuarioId: string, page = 1, limit = 20) {
+    const skip = (page - 1) * limit;
+
+    const [data, total] = await Promise.all([
+      this.prisma.bitacora.findMany({
+        where: { usuarioId },
+        skip,
+        take: limit,
+        orderBy: { fecha: 'desc' },
+        include: { usuario: { select: { id: true, email: true, username: true } } },
+      }),
+      this.prisma.bitacora.count({ where: { usuarioId } }),
+    ]);
+
+    const totalPages = Math.ceil(total / limit);
+
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages,
+        hasNextPage: page < totalPages,
+      },
+    };
   }
 
   /**

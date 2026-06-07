@@ -1,5 +1,6 @@
 // ============================================================
-// Prisma Schema - Carnet Digital CUC
+// Schema Prisma — Carnet Digital CUC
+// Variable de entorno: AUTH_DATABASE_URL
 // ============================================================
 
 generator client {
@@ -8,11 +9,11 @@ generator client {
 
 datasource db {
   provider = "mysql"
-  url      = env("DATABASE_URL")
+  url      = env("AUTH_DATABASE_URL")
 }
 
 // ============================================================
-// Tipos de usuario del sistema
+// TipoUsuario
 // ============================================================
 model TipoUsuario {
   id       Int       @id @default(autoincrement())
@@ -23,7 +24,7 @@ model TipoUsuario {
 }
 
 // ============================================================
-// Usuarios del sistema (temporal hasta SRV10)
+// Usuario
 // ============================================================
 model Usuario {
   id            String               @id @default(uuid())
@@ -45,7 +46,7 @@ model Usuario {
 }
 
 // ============================================================
-// Instituciones educativas
+// Institucion
 // ============================================================
 model Institucion {
   id        String               @id @default(uuid())
@@ -60,7 +61,7 @@ model Institucion {
 }
 
 // ============================================================
-// Relación N:N usuarios <-> instituciones
+// UsuarioInstitucion (N:N)
 // ============================================================
 model UsuarioInstitucion {
   id            String      @id @default(uuid())
@@ -75,24 +76,27 @@ model UsuarioInstitucion {
 }
 
 // ============================================================
-// Refresh tokens - soporta revocación y rotación
+// RefreshToken
+// El JWT no se almacena — es stateless.
+// Solo se persiste el refresh token para el endpoint /refresh.
 // ============================================================
 model RefreshToken {
-  id        String   @id @default(uuid())
+  id        String   @id @default(uuid()) @db.Char(36)
   token     String   @unique @db.VarChar(500)
-  usuarioId String   @map("usuario_id")
+  usuarioId String   @map("usuario_id") @db.Char(36)
   usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  expiresAt DateTime @map("expires_at")
+  expiresAt DateTime @map("expires_at") @db.DateTime(3)
   revocado  Boolean  @default(false)
-  createdAt DateTime @default(now()) @map("created_at")
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
 
   @@index([token])
   @@index([usuarioId])
+  @@index([expiresAt])
   @@map("refresh_tokens")
 }
 
 // ============================================================
-// Pantallas del sistema (SRV7 - preparado)
+// Pantalla — se moverá a db_pantallas (SRV7)
 // ============================================================
 model Pantalla {
   id          String   @id @default(uuid())
@@ -107,7 +111,7 @@ model Pantalla {
 }
 
 // ============================================================
-// Bitácora de auditoría (SRV9 - preparado)
+// Bitacora — se moverá a db_bitacora (SRV9)
 // ============================================================
 model Bitacora {
   id          String   @id @default(uuid())

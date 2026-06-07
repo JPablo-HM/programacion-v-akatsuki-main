@@ -96,9 +96,9 @@ export class PantallasService {
    *
    * @throws NotFoundException si la pantalla no existe
    */
-  async remove(id: string) {
+  async remove(id: string): Promise<void> {
     await this.findById(id); // lanza 404 si no existe
     await this.pantallasRepository.remove(id);
-    return { message: `Pantalla con id "${id}" eliminada correctamente` };
+    // No retorna cuerpo — el controlador responde 204 No Content
   }
 }
